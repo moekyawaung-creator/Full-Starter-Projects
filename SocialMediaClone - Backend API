@@ -1,0 +1,36 @@
+// server.js - Node.js + Express + MongoDB
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+mongoose.connect('mongodb://localhost/socialmedia', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+});
+
+// Post Schema
+const postSchema = new mongoose.Schema({
+  userId: String,
+  content: String,
+  likes: [{ userId: String }],
+  comments: [{ userId: String, text: String }]
+});
+
+const Post = mongoose.model('Post', postSchema);
+
+app.get('/api/posts', async (req, res) => {
+  const posts = await Post.find().sort({ createdAt: -1 });
+  res.json(posts);
+});
+
+app.post('/api/posts', async (req, res) => {
+  const post = new Post(req.body);
+  await post.save();
+  res.json(post);
+});
+
+app.listen(5000, () => console.log('🚀 Server running on port 5000'));
