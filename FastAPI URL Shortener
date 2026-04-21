@@ -1,0 +1,26 @@
+# main.py - Production Ready
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import redis
+import shortuuid
+from typing import Optional
+
+app = FastAPI(title="URLShrink Pro", version="1.0.0")
+r = redis.Redis(host='localhost', port=6379, db=0)
+
+class URLRequest(BaseModel):
+    url: str
+
+@app.post("/shorten")
+async def shorten_url(request: URLRequest):
+    short_code = shortuuid.uuid()[:8]
+    r.set(f"url:{short_code}", request.url)
+    return {"short_url": f"http://localhost:8000/{short_code}"}
+
+@app.get("/{short_code}")
+async def redirect_url(short_code: str):
+    url = r.get(f"url:{short_code}")
+    if not url:
+        raise HTTPException(status_code=404, detail="URL not found")
+    return {"redirect_url": url.decode
+()}
